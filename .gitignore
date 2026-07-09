@@ -1,0 +1,14 @@
+# Build artifacts
+.build/
+.swiftpm/
+DerivedData/
+
+# AI agent working drafts / dev logs (not source)
+.agents/
+*.log
+
+# Packaging output
+packaging/build/
+
+# OS metadata
+.DS_Store
