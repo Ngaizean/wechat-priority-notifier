@@ -285,11 +285,43 @@ final class MonitorEngine: ObservableObject {
         log("recent notifications cleared by user")
     }
 
+    /// Re-prime the dedupe store against the CURRENT contents of the DB.
+    /// Called after the user edits rules (adds a contact / keyword / group):
+    /// without this, a newly-added contact would immediately trigger a popup
+    /// for a message that arrived before the contact was added. By marking all
+    /// currently-visible records as seen now, only messages arriving AFTER the
+    /// edit are eligible for the new rule.
+    func reprimeDedupe() {
+        guard let candidate = readableDatabaseCandidate() else {
+            log("reprime skip: db not readable")
+            return
+        }
+        do {
+            let records = try NotificationRecordReader.fetchLatestRecords(
+                from: candidate,
+                limit: scanLimit
+            )
+            let events = records.compactMap { WeChatEventExtractor.extract($0) }
+            for event in events {
+                _ = try? coordinator.dedupeStore.seen(DedupeStore.dedupeKey(for: event))
+            }
+            log("reprime: marked \(events.count) current records as seen (rule edit will only apply to future messages)")
+        } catch {
+            log("reprime error: \(error)")
+        }
+    }
+
+    /// Returns the first readable Notification Center DB candidate, or nil.
+    private func readableDatabaseCandidate() -> URL? {
+        let report = EnvironmentProbe().run()
+        guard let readable = report.databaseCandidates.first(where: { $0.status == .readable }) else {
+            return nil
+        }
+        return URL(fileURLWithPath: readable.path)
+    }
+
     func openWeChat() {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-        process.arguments = ["-b", "com.tencent.xinWeChat"]
-        try? process.run()
+        WeChatLauncher.open()
     }
 }
 

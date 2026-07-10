@@ -205,7 +205,6 @@ struct MenuContentView: View {
             HStack {
                 Text("最近通知").font(.system(size: 11, weight: .bold)).foregroundStyle(.secondary)
                 Spacer()
-                Text("点击打开微信 ›").font(.system(size: 9)).foregroundStyle(.tertiary)
                 Button {
                     monitor.clearRecentNotifications()
                 } label: {
@@ -265,34 +264,67 @@ struct MenuContentView: View {
     // MARK: Footer
 
     private var footer: some View {
-        HStack {
-            Button {
-                openSettings()
-            } label: {
-                Label("设置", systemImage: "slider.horizontal.3")
-                    .font(.system(size: 11, weight: .medium))
+        VStack(spacing: 8) {
+            // Quick links to the system notification + focus pages.
+            HStack(spacing: 6) {
+                quickLink(icon: "bell.badge", label: "通知设置") {
+                    openSystemURL("x-apple.systempreferences:com.apple.preference.notifications")
+                }
+                quickLink(icon: "moon.fill", label: "免打扰") {
+                    openSystemURL("x-apple.systempreferences:com.apple.preference.focus")
+                }
             }
-            .buttonStyle(.plain)
 
-            Spacer()
+            HStack {
+                Button {
+                    openSettings()
+                } label: {
+                    Label("设置", systemImage: "slider.horizontal.3")
+                        .font(.system(size: 11, weight: .medium))
+                }
+                .buttonStyle(.plain)
 
-            Button {
-                if monitor.dbReadable { monitor.poll() }
-            } label: {
-                Label("刷新", systemImage: "arrow.clockwise")
-                    .font(.system(size: 11, weight: .medium))
+                Spacer()
+
+                Button {
+                    if monitor.dbReadable { monitor.poll() }
+                } label: {
+                    Label("刷新", systemImage: "arrow.clockwise")
+                        .font(.system(size: 11, weight: .medium))
+                }
+                .buttonStyle(.plain)
+                .disabled(!monitor.dbReadable)
+
+                Button {
+                    NSApplication.shared.terminate(nil)
+                } label: {
+                    Label("退出", systemImage: "power")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Theme.blockRed)
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
-            .disabled(!monitor.dbReadable)
+        }
+    }
 
-            Button {
-                NSApplication.shared.terminate(nil)
-            } label: {
-                Label("退出", systemImage: "power")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(Theme.blockRed)
+    /// A compact pill-styled button for jumping to a System Settings page.
+    private func quickLink(icon: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(systemName: icon).font(.system(size: 9))
+                Text(label).font(.system(size: 10, weight: .medium))
             }
-            .buttonStyle(.plain)
+            .padding(.horizontal, 9).padding(.vertical, 4)
+            .frame(maxWidth: .infinity)
+            .background(Capsule().fill(.ultraThinMaterial))
+            .overlay(Capsule().stroke(.separator, lineWidth: 0.5))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func openSystemURL(_ scheme: String) {
+        if let url = URL(string: scheme) {
+            NSWorkspace.shared.open(url)
         }
     }
 

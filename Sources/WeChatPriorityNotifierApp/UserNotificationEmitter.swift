@@ -55,4 +55,18 @@ final class UserNotificationEmitter: NSObject, NotificationEmitting, UNUserNotif
     ) {
         completionHandler([.banner, .list, .sound])
     }
+
+    // Handle a click on the notification: open WeChat.
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        // Every notification we post is a WeChat priority alert, so any click
+        // should bring WeChat to the front.
+        MainActor.assumeIsolated {
+            WeChatLauncher.open()
+        }
+        completionHandler()
+    }
 }

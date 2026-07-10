@@ -49,6 +49,12 @@ final class AppState: ObservableObject {
     /// monitoring.
     func bootstrap() {
         StatusBarController.shared.install(monitor: monitor, configStore: configStore)
+        // When the user edits rules, re-prime the dedupe store so a newly-added
+        // contact/keyword only applies to messages arriving AFTER the edit, not
+        // to messages that already exist in the DB.
+        configStore.onConfigChanged = { [weak monitor] in
+            monitor?.reprimeDedupe()
+        }
         // Keep the status item icon in sync with monitoring state.
         iconCancellable = $monitor.sink { [weak self] _ in
             self?.refreshIconSoon()

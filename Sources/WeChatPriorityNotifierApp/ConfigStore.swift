@@ -11,6 +11,12 @@ final class ConfigStore: ObservableObject {
 
     private let store: RuleConfigStore
 
+    /// Invoked after the config is mutated and persisted. Wired by the app
+    /// layer (AppState) so the monitor can re-prime its dedupe store — this is
+    /// what stops a newly-added contact from triggering notifications for
+    /// messages that arrived BEFORE the contact was added.
+    var onConfigChanged: (() -> Void)?
+
     init(store: RuleConfigStore = RuleConfigStore()) {
         self.store = store
         self.config = (try? store.load()) ?? .empty
@@ -31,6 +37,7 @@ final class ConfigStore: ObservableObject {
     func update(_ transform: (inout RuleConfig) -> Void) {
         transform(&config)
         save()
+        onConfigChanged?()
     }
 
     // MARK: - Convenience mutators for UI bindings
